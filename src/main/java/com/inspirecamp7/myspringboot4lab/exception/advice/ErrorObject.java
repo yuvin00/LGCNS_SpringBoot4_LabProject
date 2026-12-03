@@ -1,4 +1,4 @@
-package exception.advice;
+package com.inspirecamp7.myspringboot4lab.exception.advice;
 
 import lombok.Data;
 
@@ -6,17 +6,20 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-//Response Error 정보를 JSON 형태로 전달하기 위한 객체
+// 오류 정보를 JSON 형태로 전달하는 객체
 @Data
 public class ErrorObject {
+
     private Integer statusCode;
     private String message;
     private String timestamp;
 
     public String getTimestamp() {
         LocalDateTime ldt = LocalDateTime.now();
+
         return DateTimeFormatter.ofPattern(
                 "yyyy-MM-dd HH:mm:ss E a",
-                Locale.KOREA).format(ldt);
+                Locale.KOREA
+        ).format(ldt);
     }
 }
