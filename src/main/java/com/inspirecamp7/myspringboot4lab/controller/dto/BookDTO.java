@@ -1,24 +1,18 @@
 package com.inspirecamp7.myspringboot4lab.controller.dto;
 
 import com.inspirecamp7.myspringboot4lab.entity.Book;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.PositiveOrZero;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import com.inspirecamp7.myspringboot4lab.entity.BookDetail;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDate;
 
 public class BookDTO {
 
-    // 도서 등록 요청 DTO
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
+    @Getter
+    @Setter
     public static class BookCreateRequest {
 
         @NotBlank(message = "제목은 필수입니다.")
@@ -28,6 +22,10 @@ public class BookDTO {
         private String author;
 
         @NotBlank(message = "ISBN은 필수입니다.")
+        @Pattern(
+                regexp = "^(?=(?:-*[0-9]){10}(?:(?:-*[0-9]){3})?-*$)[0-9]+(?:-[0-9]+)*$",
+                message = "ISBN은 하이픈을 제외한 숫자가 10자리 또는 13자리여야 합니다."
+        )
         private String isbn;
 
         @NotNull(message = "가격은 필수입니다.")
@@ -35,9 +33,12 @@ public class BookDTO {
         private Integer price;
 
         @NotNull(message = "출판일은 필수입니다.")
+        @Past(message = "출판일은 과거 날짜여야 합니다.")
         private LocalDate publishDate;
 
-        // 요청 DTO → 엔티티
+        @Valid
+        private BookDetailDTO detailRequest;
+
         public Book toEntity() {
             return new Book(
                     getTitle(),
@@ -49,36 +50,29 @@ public class BookDTO {
         }
     }
 
-    // 도서 수정 요청 DTO
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    public static class BookUpdateRequest {
-
-        @PositiveOrZero(message = "가격은 0 이상이어야 합니다.")
-        private Integer price;
-
-        @Pattern(
-                regexp = "(?s).*\\S.*",
-                message = "제목은 공백일 수 없습니다."
-        )
-        private String title;
-
-        @Pattern(
-                regexp = "(?s).*\\S.*",
-                message = "저자는 공백일 수 없습니다."
-        )
-        private String author;
-
-        private LocalDate publishDate;
+    // PUT 전체 수정도 등록과 동일한 필수 입력값을 사용합니다.
+    @Getter
+    @Setter
+    public static class BookUpdateRequest extends BookCreateRequest {
     }
 
-    // 도서 응답 DTO
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
+    @Getter
+    @Setter
+    public static class BookDetailDTO {
+
+        private String description;
+        private String language;
+
+        @PositiveOrZero(message = "페이지 수는 0 이상이어야 합니다.")
+        private Integer pageCount;
+
+        private String publisher;
+        private String coverImageUrl;
+        private String edition;
+    }
+
+    @Getter
+    @Setter
     public static class BookResponse {
 
         private Long id;
@@ -87,17 +81,52 @@ public class BookDTO {
         private String isbn;
         private Integer price;
         private LocalDate publishDate;
+        private BookDetailResponse detail;
 
-        // 엔티티 → 응답 DTO
         public static BookResponse from(Book book) {
-            return BookResponse.builder()
-                    .id(book.getId())
-                    .title(book.getTitle())
-                    .author(book.getAuthor())
-                    .isbn(book.getIsbn())
-                    .price(book.getPrice())
-                    .publishDate(book.getPublishDate())
-                    .build();
+            BookResponse response = new BookResponse();
+
+            response.setId(book.getId());
+            response.setTitle(book.getTitle());
+            response.setAuthor(book.getAuthor());
+            response.setIsbn(book.getIsbn());
+            response.setPrice(book.getPrice());
+            response.setPublishDate(book.getPublishDate());
+
+            if (book.getBookDetail() != null) {
+                response.setDetail(
+                        BookDetailResponse.from(book.getBookDetail())
+                );
+            }
+
+            return response;
+        }
+    }
+
+    @Getter
+    @Setter
+    public static class BookDetailResponse {
+
+        private Long id;
+        private String description;
+        private String language;
+        private Integer pageCount;
+        private String publisher;
+        private String coverImageUrl;
+        private String edition;
+
+        public static BookDetailResponse from(BookDetail detail) {
+            BookDetailResponse response = new BookDetailResponse();
+
+            response.setId(detail.getId());
+            response.setDescription(detail.getDescription());
+            response.setLanguage(detail.getLanguage());
+            response.setPageCount(detail.getPageCount());
+            response.setPublisher(detail.getPublisher());
+            response.setCoverImageUrl(detail.getCoverImageUrl());
+            response.setEdition(detail.getEdition());
+
+            return response;
         }
     }
 }

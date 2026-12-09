@@ -1,4 +1,6 @@
 package com.inspirecamp7.myspringboot4lab.repository;
+import com.inspirecamp7.myspringboot4lab.entity.BookDetail;
+import com.inspirecamp7.myspringboot4lab.repository.BookDetailRepository;
 
 import com.inspirecamp7.myspringboot4lab.entity.Book;
 import jakarta.persistence.EntityManager;
@@ -13,8 +15,15 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
-@ActiveProfiles("lab")
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:book_repository_test;DB_CLOSE_DELAY=-1",
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.username=sa",
+        "spring.datasource.password=",
+        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
+        "spring.jpa.hibernate.ddl-auto=create-drop"
+})
+@ActiveProfiles("test")
 @Transactional
 class BookRepositoryTest {
 
@@ -127,5 +136,104 @@ class BookRepositoryTest {
         flushAndClear();
 
         assertThat(bookRepository.findById(id)).isEmpty();
+    }
+
+    @Autowired
+    private BookDetailRepository bookDetailRepository;
+
+    private Book createBookWithDetail() {
+        Book book = createBook();
+
+        BookDetail detail = new BookDetail();
+        detail.setDescription("스프링 부트와 JPA를 배우는 책");
+        detail.setLanguage("Korean");
+        detail.setPageCount(400);
+        detail.setPublisher("테스트출판사");
+        detail.setCoverImageUrl("https://example.com/book.jpg");
+        detail.setEdition("1st");
+
+        book.setBookDetail(detail);
+
+        return book;
+    }
+
+    @Test
+    void testSaveBookWithDetail() {
+        Book savedBook = bookRepository.save(createBookWithDetail());
+        Long bookId = savedBook.getId();
+
+        flushAndClear();
+
+        Book foundBook = bookRepository
+                .findByIdWithBookDetail(bookId)
+                .orElseThrow();
+
+        assertThat(foundBook.getBookDetail()).isNotNull();
+        assertThat(foundBook.getBookDetail().getId()).isNotNull();
+
+        assertThat(foundBook.getBookDetail().getDescription())
+                .isEqualTo("스프링 부트와 JPA를 배우는 책");
+
+        assertThat(foundBook.getBookDetail().getBook().getId())
+                .isEqualTo(bookId);
+    }
+
+    @Test
+    void testFindByIsbnWithBookDetail() {
+        bookRepository.save(createBookWithDetail());
+        flushAndClear();
+
+        Book foundBook = bookRepository
+                .findByIsbnWithBookDetail("9788956746425")
+                .orElseThrow();
+
+        assertThat(foundBook.getBookDetail().getPublisher())
+                .isEqualTo("테스트출판사");
+    }
+
+    @Test
+    void testFindDetailByBookIdAndPublisher() {
+        Book savedBook = bookRepository.save(createBookWithDetail());
+        Long bookId = savedBook.getId();
+
+        flushAndClear();
+
+        BookDetail detail = bookDetailRepository
+                .findByBookId(bookId)
+                .orElseThrow();
+
+        assertThat(detail.getLanguage()).isEqualTo("Korean");
+
+        BookDetail detailWithBook = bookDetailRepository
+                .findByIdWithBook(detail.getId())
+                .orElseThrow();
+
+        assertThat(detailWithBook.getBook().getId()).isEqualTo(bookId);
+
+        assertThat(bookDetailRepository.findByPublisher("테스트출판사"))
+                .extracting(BookDetail::getId)
+                .contains(detail.getId());
+    }
+
+    @Test
+    void testDeleteBookAlsoDeletesDetail() {
+        Book savedBook = bookRepository.save(createBookWithDetail());
+
+        entityManager.flush();
+
+        Long bookId = savedBook.getId();
+        Long detailId = savedBook.getBookDetail().getId();
+
+        entityManager.clear();
+
+        Book book = bookRepository
+                .findByIdWithBookDetail(bookId)
+                .orElseThrow();
+
+        bookRepository.delete(book);
+        flushAndClear();
+
+        assertThat(bookRepository.findById(bookId)).isEmpty();
+        assertThat(bookDetailRepository.findById(detailId)).isEmpty();
     }
 }

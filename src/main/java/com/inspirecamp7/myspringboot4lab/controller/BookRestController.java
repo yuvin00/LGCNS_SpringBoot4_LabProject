@@ -17,13 +17,11 @@ public class BookRestController {
 
     private final BookService bookService;
 
-    // 전체 도서 조회
     @GetMapping
     public ResponseEntity<List<BookDTO.BookResponse>> getAllBooks() {
         return ResponseEntity.ok(bookService.getAllBooks());
     }
 
-    // ID로 도서 조회
     @GetMapping("/{id}")
     public ResponseEntity<BookDTO.BookResponse> getBookById(
             @PathVariable("id") Long id) {
@@ -31,7 +29,6 @@ public class BookRestController {
         return ResponseEntity.ok(bookService.getBookById(id));
     }
 
-    // ISBN으로 도서 조회
     @GetMapping("/isbn/{isbn}")
     public ResponseEntity<BookDTO.BookResponse> getBookByIsbn(
             @PathVariable("isbn") String isbn) {
@@ -39,36 +36,39 @@ public class BookRestController {
         return ResponseEntity.ok(bookService.getBookByIsbn(isbn));
     }
 
-    // 저자로 도서 검색
-    @GetMapping("/author/{author}")
+    @GetMapping("/search/author")
     public ResponseEntity<List<BookDTO.BookResponse>> getBooksByAuthor(
-            @PathVariable("author") String author) {
+            @RequestParam("author") String author) {
 
         return ResponseEntity.ok(bookService.getBooksByAuthor(author));
     }
 
-    // 도서 등록
+    @GetMapping("/search/title")
+    public ResponseEntity<List<BookDTO.BookResponse>> getBooksByTitle(
+            @RequestParam("title") String title) {
+
+        return ResponseEntity.ok(bookService.getBooksByTitle(title));
+    }
+
     @PostMapping
     public ResponseEntity<BookDTO.BookResponse> createBook(
             @Valid @RequestBody BookDTO.BookCreateRequest request) {
 
-        BookDTO.BookResponse response = bookService.createBook(request);
-
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(response);
+                .body(bookService.createBook(request));
     }
 
-    // 도서 수정
     @PutMapping("/{id}")
     public ResponseEntity<BookDTO.BookResponse> updateBook(
             @PathVariable("id") Long id,
             @Valid @RequestBody BookDTO.BookUpdateRequest request) {
 
-        return ResponseEntity.ok(bookService.updateBook(id, request));
+        return ResponseEntity.ok(
+                bookService.updateBook(id, request)
+        );
     }
 
-    // 도서 삭제
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBook(
             @PathVariable("id") Long id) {
