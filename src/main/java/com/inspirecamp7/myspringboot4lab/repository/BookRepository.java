@@ -12,6 +12,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 
     Optional<Book> findByIsbn(String isbn);
 
+    // 지난 과제의 테스트에서 사용하는 메서드
     List<Book> findByAuthor(String author);
 
     List<Book> findByAuthorContainingIgnoreCase(String author);
@@ -34,5 +35,20 @@ public interface BookRepository extends JpaRepository<Book, Long> {
             left join fetch b.bookDetail
             where b.isbn = :isbn
             """)
-    Optional<Book> findByIsbnWithBookDetail(@Param("isbn") String isbn);
+    Optional<Book> findByIsbnWithBookDetail(
+            @Param("isbn") String isbn
+    );
+
+    List<Book> findByPublisherId(Long publisherId);
+
+    Long countByPublisherId(Long publisherId);
+
+    @Query("""
+            select b
+            from Book b
+            left join fetch b.bookDetail
+            left join fetch b.publisher
+            where b.id = :id
+            """)
+    Optional<Book> findByIdWithAllDetails(@Param("id") Long id);
 }

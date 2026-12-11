@@ -34,6 +34,17 @@ public enum ErrorCode {
     ISBN_DUPLICATE(
             "Book already exists with ISBN: %s",
             HttpStatus.CONFLICT
+    ),
+
+    // 출판사 관련 오류
+    PUBLISHER_NAME_DUPLICATE(
+            "Publisher already exists with name: %s",
+            HttpStatus.CONFLICT
+    ),
+
+    PUBLISHER_HAS_BOOKS(
+            "Cannot delete publisher with id: %s. It has %s books",
+            HttpStatus.CONFLICT
     );
 
     private final String messageTemplate;

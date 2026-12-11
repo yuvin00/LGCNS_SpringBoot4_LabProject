@@ -25,6 +25,10 @@ public class Book {
     private LocalDate publishDate;
     private Integer price;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "publisher_id")
+    private Publisher publisher;
+
     @OneToOne(
             mappedBy = "book",
             cascade = CascadeType.ALL,
@@ -36,8 +40,13 @@ public class Book {
     public Book() {
     }
 
-    public Book(String title, String author, String isbn,
-                LocalDate publishDate, Integer price) {
+    public Book(
+            String title,
+            String author,
+            String isbn,
+            LocalDate publishDate,
+            Integer price) {
+
         setTitle(title);
         setAuthor(author);
         setIsbn(isbn);
@@ -45,7 +54,25 @@ public class Book {
         setPrice(price);
     }
 
-    // 양방향 관계를 함께 연결합니다.
+    // 책과 출판사의 양방향 관계 설정
+    public void setPublisher(Publisher publisher) {
+        if (this.publisher == publisher) {
+            return;
+        }
+
+        if (this.publisher != null) {
+            this.publisher.getBooks().remove(this);
+        }
+
+        this.publisher = publisher;
+
+        if (publisher != null
+                && !publisher.getBooks().contains(this)) {
+            publisher.getBooks().add(this);
+        }
+    }
+
+    // 책과 상세 정보의 양방향 관계 설정
     public void setBookDetail(BookDetail bookDetail) {
         if (this.bookDetail == bookDetail) {
             return;

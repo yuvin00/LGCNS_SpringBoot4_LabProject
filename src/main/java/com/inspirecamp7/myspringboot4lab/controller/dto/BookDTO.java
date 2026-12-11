@@ -11,6 +11,7 @@ import java.time.LocalDate;
 
 public class BookDTO {
 
+    // 도서 등록 요청
     @Getter
     @Setter
     public static class BookCreateRequest {
@@ -36,6 +37,10 @@ public class BookDTO {
         @Past(message = "출판일은 과거 날짜여야 합니다.")
         private LocalDate publishDate;
 
+        @NotNull(message = "출판사 ID는 필수입니다.")
+        @Positive(message = "출판사 ID는 양수여야 합니다.")
+        private Long publisherId;
+
         @Valid
         private BookDetailDTO detailRequest;
 
@@ -50,12 +55,13 @@ public class BookDTO {
         }
     }
 
-    // PUT 전체 수정도 등록과 동일한 필수 입력값을 사용합니다.
+    // PUT 전체 수정 요청
     @Getter
     @Setter
     public static class BookUpdateRequest extends BookCreateRequest {
     }
 
+    // 도서 상세 정보 요청
     @Getter
     @Setter
     public static class BookDetailDTO {
@@ -71,6 +77,7 @@ public class BookDTO {
         private String edition;
     }
 
+    // 도서 응답
     @Getter
     @Setter
     public static class BookResponse {
@@ -81,6 +88,8 @@ public class BookDTO {
         private String isbn;
         private Integer price;
         private LocalDate publishDate;
+
+        private PublisherDTO.SimpleResponse publisher;
         private BookDetailResponse detail;
 
         public static BookResponse from(Book book) {
@@ -93,6 +102,14 @@ public class BookDTO {
             response.setPrice(book.getPrice());
             response.setPublishDate(book.getPublishDate());
 
+            if (book.getPublisher() != null) {
+                response.setPublisher(
+                        PublisherDTO.SimpleResponse.fromEntity(
+                                book.getPublisher()
+                        )
+                );
+            }
+
             if (book.getBookDetail() != null) {
                 response.setDetail(
                         BookDetailResponse.from(book.getBookDetail())
@@ -103,6 +120,7 @@ public class BookDTO {
         }
     }
 
+    // 도서 상세 정보 응답
     @Getter
     @Setter
     public static class BookDetailResponse {
@@ -125,6 +143,28 @@ public class BookDTO {
             response.setPublisher(detail.getPublisher());
             response.setCoverImageUrl(detail.getCoverImageUrl());
             response.setEdition(detail.getEdition());
+
+            return response;
+        }
+    }
+
+    // 출판사 응답에 포함할 간단한 도서 정보
+    @Getter
+    @Setter
+    public static class SimpleResponse {
+
+        private Long id;
+        private String title;
+        private String author;
+        private String isbn;
+
+        public static SimpleResponse fromEntity(Book book) {
+            SimpleResponse response = new SimpleResponse();
+
+            response.setId(book.getId());
+            response.setTitle(book.getTitle());
+            response.setAuthor(book.getAuthor());
+            response.setIsbn(book.getIsbn());
 
             return response;
         }
